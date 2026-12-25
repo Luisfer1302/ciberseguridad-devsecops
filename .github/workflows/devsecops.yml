@@ -1,0 +1,23 @@
+name: Pipeline DevSecOps - Master
+on: [push]
+jobs:
+  security-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 1. SAST con Bandit
+        run: |
+          pip install bandit
+          bandit -r . || true
+      - name: 2. SCA Dependencias (Safety)
+        run: |
+          pip install safety
+          safety check -r requirements.txt || true
+      - name: 3. Detección de Secretos (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        continue-on-error: true
+      - name: 4. Escaneo de Contenedor (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
